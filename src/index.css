@@ -1,0 +1,63 @@
+:root {
+  color: #f3efe7;
+  background: #120d0b;
+  font-family:
+    "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --bg-page: #120d0b;
+  --bg-panel: #0e0a09;
+  --text-strong: #f3efe7;
+  --text-soft: rgba(243, 239, 231, 0.76);
+  --text-muted: rgba(243, 239, 231, 0.52);
+  --border-muted: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --accent: #d2a574;
+  --accent-strong: #c5925b;
+  --danger: #ffb6b6;
+  --warning: #f3cb86;
+  --mono:
+    "IBM Plex Mono", "SFMono-Regular", ui-monospace, "Cascadia Code",
+    "Source Code Pro", Menlo, Consolas, monospace;
+  --serif: "IBM Plex Serif", "Times New Roman", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--bg-page);
+  color: var(--text-strong);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  letter-spacing: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
