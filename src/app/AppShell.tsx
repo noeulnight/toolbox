@@ -44,6 +44,10 @@ export function AppShell() {
 
     return searchResults.filter((item) => item.tool.group === selectedCategory);
   }, [searchResults, selectedCategory]);
+  const orderedSearchResults = useMemo(
+    () => orderResultsForDisplay(filteredSearchResults),
+    [filteredSearchResults],
+  );
   const browseResults = useMemo(() => {
     const tools =
       selectedCategory === "All"
@@ -62,11 +66,11 @@ export function AppShell() {
   const resolvedHighlightedToolId = useMemo(
     () =>
       resolveHighlightedTool(
-        filteredSearchResults,
+        orderedSearchResults,
         highlightedToolId,
         selectedTool?.id ?? null,
       ),
-    [filteredSearchResults, highlightedToolId, selectedTool?.id],
+    [orderedSearchResults, highlightedToolId, selectedTool?.id],
   );
 
   useEffect(() => {
@@ -147,6 +151,12 @@ export function AppShell() {
     });
   }
 
+  function handleCategorySelect(category: "All" | ToolGroup) {
+    setSelectedCategory(category);
+    setQuery("");
+    setHighlightedToolId(null);
+  }
+
   function handleDraftChange(toolId: string, value: string) {
     setAppState((current) => ({
       ...current,
@@ -208,7 +218,7 @@ export function AppShell() {
               onMoveSelection={(offset) =>
                 moveHighlightedTool({
                   offset,
-                  results: visibleSearchResults,
+                  results: orderedSearchResults,
                   highlightedToolId: resolvedHighlightedToolId,
                   onHighlight: setHighlightedToolId,
                 })
@@ -242,7 +252,7 @@ export function AppShell() {
                     className={`tool-sidebar__category${
                       selectedCategory === category ? " is-active" : ""
                     }`}
-                    onClick={() => setSelectedCategory(category)}
+                    onClick={() => handleCategorySelect(category)}
                   >
                     {category}
                   </button>
@@ -418,6 +428,22 @@ function moveHighlightedTool({
       : (currentIndex + offset + results.length) % results.length;
 
   onHighlight(results[nextIndex].tool.id);
+}
+
+function orderResultsForDisplay(results: SearchResultItem[]) {
+  const grouped = new Map<ToolGroup, SearchResultItem[]>();
+
+  for (const item of results) {
+    const current = grouped.get(item.tool.group);
+    if (current) {
+      current.push(item);
+      continue;
+    }
+
+    grouped.set(item.tool.group, [item]);
+  }
+
+  return Array.from(grouped.values()).flat();
 }
 
 function focusSearchInput(input: HTMLInputElement | null) {

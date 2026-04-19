@@ -248,12 +248,10 @@ describe("toolRegistry", () => {
     expect(cronResult.status).toBe("success");
     expect(cronResult.output).toContain("Minute */30, Hour 9-10");
     const uuidV4Result = getTool("uuid-generate").run("v4|||1");
-    expect(uuidV4Result).toMatchObject({
-      status: "success",
-      output: expect.stringMatching(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-      ),
-    });
+    expect(uuidV4Result.status).toBe("success");
+    expect(uuidV4Result.output).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\n$/i,
+    );
     expect(getTool("hash-generator").run("toolbox|||crc32")).toMatchObject({
       status: "success",
       output: "e193afc6",

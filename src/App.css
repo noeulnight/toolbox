@@ -337,11 +337,13 @@
 }
 
 .tool-workspace__surface {
+  --tool-workspace-panel-height: clamp(20rem, 52vh, 40rem);
   height: 100%;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   background: transparent;
-  overflow: visible;
+  min-height: 0;
+  overflow: auto;
 }
 
 .tool-workspace__header {
@@ -380,6 +382,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.25rem;
+  align-items: start;
 }
 
 .tool-workspace__panel {
@@ -409,6 +412,7 @@
 
 .tool-workspace__textarea-wrap {
   min-height: 0;
+  min-width: 0;
   padding: 0;
 }
 
@@ -471,10 +475,13 @@
 }
 
 .tool-workspace__editor-shell {
+  height: var(--tool-workspace-panel-height);
   min-height: 20rem;
+  max-height: 40rem;
 }
 
 .tool-workspace__editor {
+  height: 100%;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   overflow: hidden;
@@ -482,7 +489,9 @@
 }
 
 .tool-workspace__editor .cm-editor {
+  height: 100%;
   min-height: 20rem;
+  max-height: 40rem;
   background: transparent;
   color: var(--text-strong);
   font: 0.95rem/1.55 var(--mono);
@@ -621,6 +630,8 @@
 }
 
 .tool-workspace__output-primary {
+  min-height: var(--tool-workspace-panel-height);
+  max-height: 40rem;
   padding: 3.2rem 1rem 1rem;
   border-radius: 10px;
   background: rgba(6, 5, 4, 0.72);
@@ -628,11 +639,13 @@
   font-family: var(--serif);
   font-size: 1.5rem;
   line-height: 1.2;
+  overflow: auto;
   overflow-wrap: anywhere;
 }
 
 .tool-workspace__output-block {
-  min-height: 20rem;
+  min-height: var(--tool-workspace-panel-height);
+  max-height: 40rem;
   margin: 0;
   padding: 3.2rem 1rem 1rem;
   border-radius: 10px;
@@ -649,7 +662,8 @@
 }
 
 .tool-workspace__output-empty {
-  min-height: 20rem;
+  min-height: var(--tool-workspace-panel-height);
+  max-height: 40rem;
 }
 
 .empty-state {

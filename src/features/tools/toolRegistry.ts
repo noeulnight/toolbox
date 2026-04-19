@@ -4,7 +4,6 @@ import JSON5 from "json5";
 import yaml from "js-yaml";
 import { camelCase, kebabCase, size, snakeCase, startCase } from "lodash";
 import MarkdownIt from "markdown-it";
-import { NodeHtmlMarkdown } from "node-html-markdown";
 import postcss from "postcss";
 import postcssJs from "postcss-js";
 import { format as formatSqlQuery } from "sql-formatter";
@@ -24,16 +23,20 @@ const commonTimeZones = [
   "America/Los_Angeles",
 ];
 
-function defineTool(definition: Omit<ToolDefinition, "run"> & {
-  transform: (input: string) => string | ToolRunSuccess;
-}): ToolDefinition {
+function defineTool(
+  definition: Omit<ToolDefinition, "run"> & {
+    transform: (input: string) => string | ToolRunSuccess;
+  },
+): ToolDefinition {
   return {
     ...definition,
     run(input) {
       try {
         const result = definition.transform(input);
         const normalized =
-          typeof result === "string" ? { output: result, meta: undefined } : result;
+          typeof result === "string"
+            ? { output: result, meta: undefined }
+            : result;
 
         return {
           status: "success",
@@ -95,7 +98,12 @@ function normalizeRgb(input: string) {
 function hexColorToRgb(input: string) {
   const hex = input.trim().replace(/^#/, "");
   const normalized =
-    hex.length === 3 ? hex.split("").map((char) => char + char).join("") : hex;
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((char) => char + char)
+          .join("")
+      : hex;
 
   if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
     invalid("Invalid Hex color");
@@ -163,9 +171,7 @@ function getTimeZoneParts(date: Date, timeZone: string) {
 function parseDateTimeInput(input: string) {
   const match = input
     .trim()
-    .match(
-      /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/,
-    );
+    .match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
   if (!match) {
     invalid("Invalid date time format");
   }
@@ -238,10 +244,7 @@ function isValidTimeZone(timeZone: string) {
   }
 }
 
-function stringToColor(
-  input: string,
-  outputFormat: "hex" | "rgb",
-) {
+function stringToColor(input: string, outputFormat: "hex" | "rgb") {
   const trimmed = input.trim();
   if (!trimmed) {
     invalid("Invalid String");
@@ -308,7 +311,10 @@ function cloneInferredType(type: InferredType): InferredType {
   return { ...type };
 }
 
-function mergeInferredTypes(left: InferredType, right: InferredType): InferredType {
+function mergeInferredTypes(
+  left: InferredType,
+  right: InferredType,
+): InferredType {
   if (left.kind === "null") {
     const cloned = cloneInferredType(right);
     cloned.nullable = true;
@@ -338,8 +344,12 @@ function mergeInferredTypes(left: InferredType, right: InferredType): InferredTy
   }
 
   if (left.kind === "object" && right.kind === "object") {
-    const keys = new Set([...Object.keys(left.fields), ...Object.keys(right.fields)]);
-    const fields: Record<string, { type: InferredType; optional: boolean }> = {};
+    const keys = new Set([
+      ...Object.keys(left.fields),
+      ...Object.keys(right.fields),
+    ]);
+    const fields: Record<string, { type: InferredType; optional: boolean }> =
+      {};
 
     for (const key of keys) {
       const leftField = left.fields[key];
@@ -452,7 +462,10 @@ function renderTypescriptType(type: InferredType, level = 0): string {
   }
 
   if (type.kind === "array") {
-    return applyNullable(`Array<${renderTypescriptType(type.element, level)}>`, type.nullable);
+    return applyNullable(
+      `Array<${renderTypescriptType(type.element, level)}>`,
+      type.nullable,
+    );
   }
 
   if (type.kind === "string") {
@@ -479,7 +492,11 @@ function jsonToTypescript(input: string, format: "interface" | "type") {
   const inferred = inferInferredType(value);
   const rendered = renderTypescriptType(inferred);
 
-  if (format === "interface" && inferred.kind === "object" && !inferred.nullable) {
+  if (
+    format === "interface" &&
+    inferred.kind === "object" &&
+    !inferred.nullable
+  ) {
     return `interface Root ${rendered}`;
   }
 
@@ -492,7 +509,10 @@ function inferredToJsonSchema(type: InferredType): Record<string, unknown> {
       return {
         type: "object",
         properties: Object.fromEntries(
-          Object.entries(type.fields).map(([key, value]) => [key, inferredToJsonSchema(value.type)]),
+          Object.entries(type.fields).map(([key, value]) => [
+            key,
+            inferredToJsonSchema(value.type),
+          ]),
         ),
         required: Object.entries(type.fields)
           .filter(([, value]) => !value.optional)
@@ -552,7 +572,6 @@ function jsonToJsonSchema(input: string) {
 }
 
 const markdownRenderer = new MarkdownIt();
-const htmlToMarkdownRenderer = new NodeHtmlMarkdown();
 
 function jsonToGraphql(input: string) {
   const inferred = inferInferredType(JSON.parse(input));
@@ -611,7 +630,9 @@ function jsonToGraphql(input: string) {
     renderType(inferred, "Root");
   } else {
     const valueType = renderFieldType(inferred, "RootValue");
-    definitions.push(`type Root {\n  value: ${valueType}${inferred.nullable ? "" : "!"}\n}`);
+    definitions.push(
+      `type Root {\n  value: ${valueType}${inferred.nullable ? "" : "!"}\n}`,
+    );
   }
 
   return `${usesJsonScalar ? "scalar JSON\n\n" : ""}${definitions.join("\n\n")}`.trim();
@@ -644,7 +665,10 @@ function jsonToKotlin(input: string) {
         emitted.add(typeName);
         const properties = Object.entries(current.fields)
           .map(([key, value]) => {
-            const propertyType = renderType(value.type, `${typeName}${toPascalIdentifier(key)}`);
+            const propertyType = renderType(
+              value.type,
+              `${typeName}${toPascalIdentifier(key)}`,
+            );
             const optional = value.optional || value.type.nullable;
             return `  val ${toCamelIdentifier(key)}: ${optional ? `${propertyType}?` : propertyType}`;
           })
@@ -720,7 +744,11 @@ function jsonToBigQuery(input: string) {
   return JSON.stringify(generateBigQuerySchema(JSON.parse(input)), null, 2);
 }
 
-function renderJSDocType(current: InferredType, nestedNames: string[], name: string): string {
+function renderJSDocType(
+  current: InferredType,
+  nestedNames: string[],
+  name: string,
+): string {
   if (current.kind === "object") {
     nestedNames.push(name);
     return name;
@@ -756,10 +784,16 @@ function jsonToJSDoc(input: string) {
     emitted.add(name);
     const nested: string[] = [];
     const lines = Object.entries(current.fields).map(([key, value]) => {
-      const typeName = renderJSDocType(value.type, nested, `${name}${toPascalIdentifier(key)}`);
+      const typeName = renderJSDocType(
+        value.type,
+        nested,
+        `${name}${toPascalIdentifier(key)}`,
+      );
       return ` * @property {${typeName}} ${value.optional ? `[${key}]` : key}`;
     });
-    definitions.push(`/**\n * @typedef {Object} ${name}\n${lines.join("\n")}\n */`);
+    definitions.push(
+      `/**\n * @typedef {Object} ${name}\n${lines.join("\n")}\n */`,
+    );
 
     for (const nestedName of nested) {
       const matched = Object.entries(current.fields).find(
@@ -803,7 +837,9 @@ function renderTomlSections(value: unknown, path: string[] = []): string[] {
 
   for (const [key, entry] of Object.entries(value)) {
     if (Array.isArray(entry) && entry.every((item) => !isPlainObject(item))) {
-      lines.push(`${key} = [${entry.map((item) => formatTomlScalar(item)).join(", ")}]`);
+      lines.push(
+        `${key} = [${entry.map((item) => formatTomlScalar(item)).join(", ")}]`,
+      );
       continue;
     }
 
@@ -944,12 +980,24 @@ function parseTomlDocument(input: string) {
     }
 
     if (line.startsWith("[[") && line.endsWith("]]")) {
-      current = ensureTomlArrayPath(root, line.slice(2, -2).split(".").map((part) => part.trim()));
+      current = ensureTomlArrayPath(
+        root,
+        line
+          .slice(2, -2)
+          .split(".")
+          .map((part) => part.trim()),
+      );
       continue;
     }
 
     if (line.startsWith("[") && line.endsWith("]")) {
-      current = ensureTomlPath(root, line.slice(1, -1).split(".").map((part) => part.trim()));
+      current = ensureTomlPath(
+        root,
+        line
+          .slice(1, -1)
+          .split(".")
+          .map((part) => part.trim()),
+      );
       continue;
     }
 
@@ -964,7 +1012,9 @@ function parseTomlDocument(input: string) {
       .split(".")
       .map((part) => part.trim());
     const target = ensureTomlPath(current, keyPath.slice(0, -1));
-    target[keyPath[keyPath.length - 1]] = parseTomlScalar(line.slice(separatorIndex + 1));
+    target[keyPath[keyPath.length - 1]] = parseTomlScalar(
+      line.slice(separatorIndex + 1),
+    );
   }
 
   return root;
@@ -1017,7 +1067,9 @@ const voidHtmlTags = new Set([
 
 function parseHtmlFragment(input: string): SimpleHtmlNode {
   const root: SimpleHtmlNode = { type: "root", children: [] };
-  const stack: Array<Extract<SimpleHtmlNode, { type: "root" | "element" }>> = [root];
+  const stack: Array<Extract<SimpleHtmlNode, { type: "root" | "element" }>> = [
+    root,
+  ];
   const tokens = input.match(/<!--[\s\S]*?-->|<\/?[^>]+>|[^<]+/g) ?? [];
 
   const current = () => stack[stack.length - 1];
@@ -1039,7 +1091,9 @@ function parseHtmlFragment(input: string): SimpleHtmlNode {
       }
 
       const attrs: Record<string, string> = {};
-      for (const attr of match[2].matchAll(/([:@\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+      for (const attr of match[2].matchAll(
+        /([:@\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+      )) {
         attrs[attr[1]] = attr[2] ?? attr[3] ?? attr[4] ?? "";
       }
 
@@ -1087,12 +1141,16 @@ function htmlNodeToPug(node: SimpleHtmlNode, level = 0): string[] {
       ? ` ${node.children[0].value.trim()}`
       : "";
 
-  const line = `${pad}${node.tag}${id}${classSuffix}${attrBlock}${inlineText}`.trimEnd();
+  const line =
+    `${pad}${node.tag}${id}${classSuffix}${attrBlock}${inlineText}`.trimEnd();
   if (inlineText) {
     return [line];
   }
 
-  return [line, ...node.children.flatMap((child) => htmlNodeToPug(child, level + 1))];
+  return [
+    line,
+    ...node.children.flatMap((child) => htmlNodeToPug(child, level + 1)),
+  ];
 }
 
 function parsePugLine(line: string): SimpleHtmlNode {
@@ -1112,7 +1170,10 @@ function parsePugLine(line: string): SimpleHtmlNode {
 
   let id = "";
   const classes: string[] = [];
-  while (cursor < line.length && (line[cursor] === "." || line[cursor] === "#")) {
+  while (
+    cursor < line.length &&
+    (line[cursor] === "." || line[cursor] === "#")
+  ) {
     const marker = line[cursor];
     cursor += 1;
     let value = "";
@@ -1191,7 +1252,10 @@ function parsePugDocument(input: string): SimpleHtmlNode {
       stack.pop();
     }
     stack[stack.length - 1].node.children.push(node);
-    if (node.type === "element" && !(node.children.length === 1 && node.children[0].type === "text")) {
+    if (
+      node.type === "element" &&
+      !(node.children.length === 1 && node.children[0].type === "text")
+    ) {
       stack.push({ indent, node });
     }
   }
@@ -1209,7 +1273,9 @@ function renderHtmlNode(node: SimpleHtmlNode): string {
   }
 
   const attrs = Object.entries(node.attrs)
-    .map(([key, value]) => (value ? ` ${key}="${escapeHtml(value)}"` : ` ${key}`))
+    .map(([key, value]) =>
+      value ? ` ${key}="${escapeHtml(value)}"` : ` ${key}`,
+    )
     .join("");
   if (!node.children.length && voidHtmlTags.has(node.tag.toLowerCase())) {
     return `<${node.tag}${attrs} />`;
@@ -1239,38 +1305,41 @@ function markdownToHtmlUsingLibrary(input: string) {
 }
 
 function htmlToMarkdownUsingLibrary(input: string) {
-  return htmlToMarkdownRenderer.translate(input).trim();
+  return renderMarkdownBlocks(parseHtmlFragment(input.trim())).join("\n\n").trim();
 }
 
 function htmlToJsxUsingLibrary(input: string) {
   return input
     .replace(/\bclass=/g, "className=")
     .replace(/\bfor=/g, "htmlFor=")
-    .replace(/<([a-z][\w:-]*)([^<>]*?)(?<!\/)>/gi, (match, tagName, attributes) => {
-      const normalizedTag = String(tagName).toLowerCase();
-      const voidTags = new Set([
-        "area",
-        "base",
-        "br",
-        "col",
-        "embed",
-        "hr",
-        "img",
-        "input",
-        "link",
-        "meta",
-        "param",
-        "source",
-        "track",
-        "wbr",
-      ]);
+    .replace(
+      /<([a-z][\w:-]*)([^<>]*?)(?<!\/)>/gi,
+      (match, tagName, attributes) => {
+        const normalizedTag = String(tagName).toLowerCase();
+        const voidTags = new Set([
+          "area",
+          "base",
+          "br",
+          "col",
+          "embed",
+          "hr",
+          "img",
+          "input",
+          "link",
+          "meta",
+          "param",
+          "source",
+          "track",
+          "wbr",
+        ]);
 
-      if (!voidTags.has(normalizedTag) || match.endsWith("/>")) {
-        return match;
-      }
+        if (!voidTags.has(normalizedTag) || match.endsWith("/>")) {
+          return match;
+        }
 
-      return `<${tagName}${attributes} />`;
-    })
+        return `<${tagName}${attributes} />`;
+      },
+    )
     .replace(/^(.+)$/s, "<div>\n  $1\n</div>\n");
 }
 
@@ -1295,7 +1364,11 @@ function cssToJsObjectUsingLibrary(input: string) {
   return JSON.stringify(postcssJs.objectify(css), null, 2);
 }
 
-function stringToRegexUsingLibrary(input: string, separator: "," | " " | "\n", flags: string) {
+function stringToRegexUsingLibrary(
+  input: string,
+  separator: "," | " " | "\n",
+  flags: string,
+) {
   const values = input
     .split(separator === " " ? /\s+/ : separator)
     .map((part) => part.trim())
@@ -1322,6 +1395,172 @@ function slugifyText(input: string) {
   }
 
   return output;
+}
+
+function normalizeInlineWhitespace(value: string) {
+  return value.replace(/\s+/g, " ");
+}
+
+function textContentFromHtml(node: SimpleHtmlNode): string {
+  if (node.type === "text") {
+    return node.value;
+  }
+
+  return node.children.map(textContentFromHtml).join("");
+}
+
+function renderMarkdownInline(node: SimpleHtmlNode): string {
+  if (node.type === "text") {
+    return normalizeInlineWhitespace(node.value);
+  }
+
+  if (node.type === "root") {
+    return node.children.map(renderMarkdownInline).join("");
+  }
+
+  const tag = node.tag.toLowerCase();
+  const content = node.children.map(renderMarkdownInline).join("").trim();
+
+  if (!content && tag !== "img" && tag !== "br") {
+    return "";
+  }
+
+  if (tag === "strong" || tag === "b") {
+    return `**${content}**`;
+  }
+
+  if (tag === "em" || tag === "i") {
+    return `*${content}*`;
+  }
+
+  if (tag === "code") {
+    return `\`${content.replace(/\s+/g, " ").trim()}\``;
+  }
+
+  if (tag === "a") {
+    const href = node.attrs.href?.trim();
+    return href ? `[${content || href}](${href})` : content;
+  }
+
+  if (tag === "br") {
+    return "\n";
+  }
+
+  if (tag === "img") {
+    const src = node.attrs.src?.trim();
+    const alt = node.attrs.alt?.trim() ?? "";
+    return src ? `![${alt}](${src})` : "";
+  }
+
+  return content;
+}
+
+function cleanMarkdownInline(value: string) {
+  return value
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function renderMarkdownListItem(
+  node: Extract<SimpleHtmlNode, { type: "element" }>,
+  marker: string,
+) {
+  const blocks = renderMarkdownBlocks({ type: "root", children: node.children });
+  const raw = blocks.join("\n\n").trim();
+
+  if (!raw) {
+    return marker;
+  }
+
+  const lines = raw.split("\n");
+  return [
+    `${marker} ${lines[0]}`,
+    ...lines.slice(1).map((line) => `  ${line}`),
+  ].join("\n");
+}
+
+function renderMarkdownBlocks(node: SimpleHtmlNode): string[] {
+  if (node.type === "text") {
+    const text = cleanMarkdownInline(normalizeInlineWhitespace(node.value));
+    return text ? [text] : [];
+  }
+
+  if (node.type === "root") {
+    return node.children.flatMap(renderMarkdownBlocks);
+  }
+
+  const tag = node.tag.toLowerCase();
+
+  if (/^h[1-6]$/.test(tag)) {
+    const level = Number(tag[1]);
+    const text = cleanMarkdownInline(node.children.map(renderMarkdownInline).join(""));
+    return text ? [`${"#".repeat(level)} ${text}`] : [];
+  }
+
+  if (tag === "p") {
+    const text = cleanMarkdownInline(node.children.map(renderMarkdownInline).join(""));
+    return text ? [text] : [];
+  }
+
+  if (tag === "pre") {
+    const codeChild = node.children.find(
+      (child): child is Extract<SimpleHtmlNode, { type: "element" }> =>
+        child.type === "element" && child.tag.toLowerCase() === "code",
+    );
+    const source = (codeChild ?? node).children.map(textContentFromHtml).join("").trimEnd();
+    const languageClass =
+      codeChild?.attrs.class
+        ?.split(/\s+/)
+        .find((name) => name.startsWith("language-"))
+        ?.slice("language-".length) ?? "";
+    return source ? [`\`\`\`${languageClass}\n${source}\n\`\`\``.trim()] : [];
+  }
+
+  if (tag === "blockquote") {
+    const content = renderMarkdownBlocks({ type: "root", children: node.children })
+      .join("\n\n")
+      .trim();
+    if (!content) {
+      return [];
+    }
+    return [
+      content
+        .split("\n")
+        .map((line) => `> ${line}`)
+        .join("\n"),
+    ];
+  }
+
+  if (tag === "ul" || tag === "ol") {
+    const items = node.children.filter(
+      (child): child is Extract<SimpleHtmlNode, { type: "element" }> =>
+        child.type === "element" && child.tag.toLowerCase() === "li",
+    );
+    return items.map((item, index) =>
+      renderMarkdownListItem(item, tag === "ol" ? `${index + 1}.` : "-"),
+    );
+  }
+
+  if (tag === "hr") {
+    return ["---"];
+  }
+
+  if (tag === "br") {
+    return [];
+  }
+
+  if (tag === "div" || tag === "section" || tag === "article" || tag === "main") {
+    return node.children.flatMap(renderMarkdownBlocks);
+  }
+
+  const inline = cleanMarkdownInline(node.children.map(renderMarkdownInline).join(""));
+  if (inline) {
+    return [inline];
+  }
+
+  return node.children.flatMap(renderMarkdownBlocks);
 }
 
 function parseDelimitedToolInput(input: string, label: string) {
@@ -1378,7 +1617,9 @@ function parseCsvDocument(input: string) {
     rows.push(row);
   }
 
-  return rows.filter((currentRow) => currentRow.some((value) => value.length > 0));
+  return rows.filter((currentRow) =>
+    currentRow.some((value) => value.length > 0),
+  );
 }
 
 function csvToJson(input: string) {
@@ -1389,7 +1630,9 @@ function csvToJson(input: string) {
 
   const [headers, ...records] = rows;
   const output = records.map((record) =>
-    Object.fromEntries(headers.map((header, index) => [header, record[index] ?? ""])),
+    Object.fromEntries(
+      headers.map((header, index) => [header, record[index] ?? ""]),
+    ),
   );
 
   return {
@@ -1411,7 +1654,11 @@ function escapeCsvField(value: unknown) {
 
 function jsonToCsv(input: string) {
   const parsed = JSON.parse(input);
-  if (!Array.isArray(parsed) || !parsed.length || !parsed.every(isPlainObject)) {
+  if (
+    !Array.isArray(parsed) ||
+    !parsed.length ||
+    !parsed.every(isPlainObject)
+  ) {
     invalid("JSON must be a non-empty array of objects");
   }
 
@@ -1425,7 +1672,9 @@ function jsonToCsv(input: string) {
         .map((header) => {
           const value = entry[header];
           return escapeCsvField(
-            isPlainObject(value) || Array.isArray(value) ? JSON.stringify(value) : (value ?? ""),
+            isPlainObject(value) || Array.isArray(value)
+              ? JSON.stringify(value)
+              : (value ?? ""),
           );
         })
         .join(","),
@@ -1455,7 +1704,10 @@ function queryStringToJson(input: string) {
   });
 
   const output = Object.fromEntries(
-    Array.from(entries.entries()).map(([key, values]) => [key, values.length === 1 ? values[0] : values]),
+    Array.from(entries.entries()).map(([key, values]) => [
+      key,
+      values.length === 1 ? values[0] : values,
+    ]),
   );
 
   return {
@@ -1512,7 +1764,10 @@ function decodeHtmlEntityReferences(value: string) {
 }
 
 function uuidV4() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
     return crypto.randomUUID();
   }
 
@@ -1524,7 +1779,9 @@ function uuidV4() {
 }
 
 function formatUuidBytes(bytes: Uint8Array) {
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
@@ -1544,13 +1801,15 @@ function uuidV7() {
 }
 
 function generateUuids(version: "v4" | "v7", count: number) {
-  if (!Number.isInteger(count) || count < 1 || count > 20) {
+  if (!Number.isInteger(count)) {
     invalid("Invalid Count");
   }
 
-  const values = Array.from({ length: count }, () => (version === "v7" ? uuidV7() : uuidV4()));
+  const values = Array.from({ length: count }, () =>
+    version === "v7" ? uuidV7() : uuidV4(),
+  );
   return {
-    output: values.join("\n"),
+    output: `${values.join("\n")}\n`,
     meta: [
       { label: "Version", value: version },
       { label: "Count", value: String(count) },
@@ -1564,12 +1823,15 @@ function buildRegexReport(input: string, flags: string) {
     "pattern\\n---\\ntext",
   );
   const regex = new RegExp(pattern.trim(), flags);
-  const matches = Array.from(testText.matchAll(new RegExp(pattern.trim(), flags.includes("g") ? flags : `${flags}g`)))
-    .map((match) => ({
-      match: match[0],
-      index: match.index ?? -1,
-      groups: match.slice(1),
-    }));
+  const matches = Array.from(
+    testText.matchAll(
+      new RegExp(pattern.trim(), flags.includes("g") ? flags : `${flags}g`),
+    ),
+  ).map((match) => ({
+    match: match[0],
+    index: match.index ?? -1,
+    groups: match.slice(1),
+  }));
 
   const output = {
     matched: regex.test(testText),
@@ -1627,7 +1889,11 @@ function hashText(input: string, algorithm: "fnv1a32" | "djb2" | "crc32") {
   }
 
   const output =
-    algorithm === "crc32" ? crc32Hash(value) : algorithm === "djb2" ? djb2Hash(value) : fnv1a32(value);
+    algorithm === "crc32"
+      ? crc32Hash(value)
+      : algorithm === "djb2"
+        ? djb2Hash(value)
+        : fnv1a32(value);
 
   return {
     output,
@@ -1647,10 +1913,16 @@ function parseJsonPath(path: string) {
     return [];
   }
 
-  const value = normalized.startsWith("$.") ? normalized.slice(2) : normalized.startsWith("$") ? normalized.slice(1) : normalized;
+  const value = normalized.startsWith("$.")
+    ? normalized.slice(2)
+    : normalized.startsWith("$")
+      ? normalized.slice(1)
+      : normalized;
   const segments: Array<string | number> = [];
 
-  for (const match of value.matchAll(/(?:^|\.)([^.[\]]+)|\[(\d+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\]/g)) {
+  for (const match of value.matchAll(
+    /(?:^|\.)([^.[\]]+)|\[(\d+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\]/g,
+  )) {
     if (match[1]) {
       segments.push(match[1]);
     } else if (match[2]) {
@@ -1667,10 +1939,7 @@ function parseJsonPath(path: string) {
 }
 
 function jsonPathLookup(input: string) {
-  const [path, jsonInput] = parseDelimitedToolInput(
-    input,
-    "path\\n---\\njson",
-  );
+  const [path, jsonInput] = parseDelimitedToolInput(input, "path\\n---\\njson");
   const parsed = JSON.parse(jsonInput);
   let current: unknown = parsed;
 
@@ -1715,7 +1984,12 @@ function parseCronField(field: string, min: number, max: number) {
           ? rangePart.split("-").map(Number)
           : [Number(rangePart), Number(rangePart)];
 
-    if (![start, end].every(Number.isInteger) || start < min || end > max || start > end) {
+    if (
+      ![start, end].every(Number.isInteger) ||
+      start < min ||
+      end > max ||
+      start > end
+    ) {
       invalid("Invalid cron range");
     }
 
@@ -1727,7 +2001,14 @@ function parseCronField(field: string, min: number, max: number) {
   return values;
 }
 
-function cronMatches(date: Date, minute: Set<number>, hour: Set<number>, day: Set<number>, month: Set<number>, weekDay: Set<number>) {
+function cronMatches(
+  date: Date,
+  minute: Set<number>,
+  hour: Set<number>,
+  day: Set<number>,
+  month: Set<number>,
+  weekDay: Set<number>,
+) {
   return (
     minute.has(date.getMinutes()) &&
     hour.has(date.getHours()) &&
@@ -1761,7 +2042,12 @@ function parseCronExpression(input: string) {
   for (let index = 0; index < 525600 && matches.length < 5; index += 1) {
     cursor.setMinutes(cursor.getMinutes() + 1);
     if (cronMatches(cursor, minute, hour, day, month, weekDay)) {
-      matches.push(formatInTimeZone(cursor, Intl.DateTimeFormat().resolvedOptions().timeZone));
+      matches.push(
+        formatInTimeZone(
+          cursor,
+          Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ),
+      );
     }
   }
 
@@ -1794,7 +2080,10 @@ function diffLines(input: string) {
       dp[leftIndex][rightIndex] =
         left[leftIndex] === right[rightIndex]
           ? dp[leftIndex + 1][rightIndex + 1] + 1
-          : Math.max(dp[leftIndex + 1][rightIndex], dp[leftIndex][rightIndex + 1]);
+          : Math.max(
+              dp[leftIndex + 1][rightIndex],
+              dp[leftIndex][rightIndex + 1],
+            );
     }
   }
 
@@ -1988,7 +2277,8 @@ export const toolRegistry: ToolDefinition[] = [
     aliases: ["dedupe lines", "unique lines"],
     keywords: ["duplicate", "dedupe", "unique", "lines"],
     recommendationTags: ["duplicate", "dedupe", "unique"],
-    description: "Removes duplicate lines while preserving the first occurrence order.",
+    description:
+      "Removes duplicate lines while preserving the first occurrence order.",
     inputMode: "multi-line",
     outputMode: "text",
     example: "apple\nbanana\napple\norange\nbanana",
@@ -2297,7 +2587,8 @@ export const toolRegistry: ToolDefinition[] = [
     description: "Formats SQL queries.",
     inputMode: "multi-line",
     outputMode: "text",
-    example: "SELECT test, test, test FROM xxx WHERE xxx = 1 ORDER BY xxx LIMIT 1, 1",
+    example:
+      "SELECT test, test, test FROM xxx WHERE xxx = 1 ORDER BY xxx LIMIT 1, 1",
     sensitive: false,
     debounceMs: formatDebounce,
     transform: (input) => {
@@ -2531,7 +2822,7 @@ export const toolRegistry: ToolDefinition[] = [
     description: "Decodes a JSON string literal into plain text.",
     inputMode: "multi-line",
     outputMode: "text",
-    example: "\"hello\\ntoolbox\"",
+    example: '"hello\\ntoolbox"',
     sensitive: false,
     transform: (input) => {
       try {
@@ -2545,7 +2836,10 @@ export const toolRegistry: ToolDefinition[] = [
           meta: lengthStats(input, parsed),
         };
       } catch (error) {
-        if (error instanceof Error && error.message === "JSON value must be a string") {
+        if (
+          error instanceof Error &&
+          error.message === "JSON value must be a string"
+        ) {
           throw error;
         }
 
@@ -2858,7 +3152,10 @@ export const toolRegistry: ToolDefinition[] = [
       try {
         return jsonToCsv(input);
       } catch (error) {
-        if (error instanceof Error && error.message === "JSON must be a non-empty array of objects") {
+        if (
+          error instanceof Error &&
+          error.message === "JSON must be a non-empty array of objects"
+        ) {
           throw error;
         }
         invalid("Invalid JSON");
@@ -2912,7 +3209,8 @@ export const toolRegistry: ToolDefinition[] = [
     aliases: ["html react jsx"],
     keywords: ["html", "jsx", "react"],
     recommendationTags: ["html", "jsx"],
-    description: "Transforms HTML attributes and void tags into JSX-friendly markup.",
+    description:
+      "Transforms HTML attributes and void tags into JSX-friendly markup.",
     inputMode: "multi-line",
     outputMode: "text",
     example: '<label class="field" for="name">Name</label>',
@@ -3018,7 +3316,8 @@ export const toolRegistry: ToolDefinition[] = [
         invalid("Invalid Hex");
       }
       const bytes = new Uint8Array(
-        trimmed.match(/.{1,2}/g)?.map((part) => Number.parseInt(part, 16)) ?? [],
+        trimmed.match(/.{1,2}/g)?.map((part) => Number.parseInt(part, 16)) ??
+          [],
       );
       const output = new TextDecoder().decode(bytes);
       return {
@@ -3054,7 +3353,8 @@ export const toolRegistry: ToolDefinition[] = [
     group: "Regex",
     aliases: ["text to regex", "condense regex"],
     keywords: ["string", "regex", "pattern"],
-    description: "Escapes text into a regex pattern and condenses comma, newline, or space-separated values.",
+    description:
+      "Escapes text into a regex pattern and condenses comma, newline, or space-separated values.",
     inputMode: "multi-line",
     outputMode: "text",
     example: "foo,bar,baz",
@@ -3098,7 +3398,8 @@ export const toolRegistry: ToolDefinition[] = [
     group: "Regex",
     aliases: ["test regex", "regex tester"],
     keywords: ["regex", "test", "pattern"],
-    description: "Tests a regex pattern against text and returns match details.",
+    description:
+      "Tests a regex pattern against text and returns match details.",
     inputMode: "multi-line",
     outputMode: "json",
     example: "foo\\d+\n---\nfoo1 foo2 bar",
@@ -3147,7 +3448,8 @@ export const toolRegistry: ToolDefinition[] = [
         ],
       },
     ],
-    buildInput: (draft, controls) => `${draft}|||${controls.outputFormat ?? "hex"}`,
+    buildInput: (draft, controls) =>
+      `${draft}|||${controls.outputFormat ?? "hex"}`,
     transform: (input) => {
       const [value, outputFormat = "hex"] = input.split("|||");
       return stringToColor(value ?? "", outputFormat as "hex" | "rgb");
@@ -3332,7 +3634,10 @@ export const toolRegistry: ToolDefinition[] = [
       try {
         return jsonToQueryString(input);
       } catch (error) {
-        if (error instanceof Error && error.message === "JSON root must be an object") {
+        if (
+          error instanceof Error &&
+          error.message === "JSON root must be an object"
+        ) {
           throw error;
         }
         invalid("Invalid JSON");
@@ -3473,7 +3778,8 @@ export const toolRegistry: ToolDefinition[] = [
     sensitive: false,
     transform: (input) => {
       const [hours = "0", minutes = "0", seconds = "0"] = input.split(":");
-      const result = Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
+      const result =
+        Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
 
       if (!Number.isFinite(result)) {
         invalid("Invalid Time Format");
@@ -3496,7 +3802,8 @@ export const toolRegistry: ToolDefinition[] = [
     aliases: ["timezone convert", "time zone convert"],
     keywords: ["tz", "timezone", "convert", "zone"],
     recommendationTags: ["tz", "timezone"],
-    description: "Converts a wall-clock date time from one timezone to another.",
+    description:
+      "Converts a wall-clock date time from one timezone to another.",
     inputMode: "single-line",
     outputMode: "structured",
     example: "2026-04-19 12:00",
@@ -3507,14 +3814,20 @@ export const toolRegistry: ToolDefinition[] = [
         label: "Source TZ",
         type: "select",
         defaultValue: "Asia/Seoul",
-        options: commonTimeZones.map((timeZone) => ({ label: timeZone, value: timeZone })),
+        options: commonTimeZones.map((timeZone) => ({
+          label: timeZone,
+          value: timeZone,
+        })),
       },
       {
         id: "targetTimeZone",
         label: "Target TZ",
         type: "select",
         defaultValue: "UTC",
-        options: commonTimeZones.map((timeZone) => ({ label: timeZone, value: timeZone })),
+        options: commonTimeZones.map((timeZone) => ({
+          label: timeZone,
+          value: timeZone,
+        })),
       },
     ],
     buildInput: (draft, controls) =>
@@ -3528,7 +3841,10 @@ export const toolRegistry: ToolDefinition[] = [
         invalid("Use: YYYY-MM-DD HH:mm | Source/Zone | Target/Zone");
       }
 
-      if (!isValidTimeZone(sourceTimeZoneRaw) || !isValidTimeZone(targetTimeZoneRaw)) {
+      if (
+        !isValidTimeZone(sourceTimeZoneRaw) ||
+        !isValidTimeZone(targetTimeZoneRaw)
+      ) {
         invalid("Invalid timezone");
       }
 
@@ -3667,7 +3983,8 @@ export const toolRegistry: ToolDefinition[] = [
         ],
       },
     ],
-    buildInput: (draft, controls) => `${draft}|||${controls.algorithm ?? "fnv1a32"}`,
+    buildInput: (draft, controls) =>
+      `${draft}|||${controls.algorithm ?? "fnv1a32"}`,
     transform: (input) => {
       const [value, algorithm = "fnv1a32"] = input.split("|||");
       return hashText(value ?? "", algorithm as "fnv1a32" | "djb2" | "crc32");
@@ -3695,7 +4012,7 @@ export const toolRegistry: ToolDefinition[] = [
     description: "Extracts a value from JSON using dot or bracket path syntax.",
     inputMode: "multi-line",
     outputMode: "json",
-    example: "$.items[0].name\n---\n{\"items\":[{\"name\":\"Toolbox\"}]}",
+    example: '$.items[0].name\n---\n{"items":[{"name":"Toolbox"}]}',
     sensitive: false,
     transform: (input) => {
       try {
@@ -3732,12 +4049,15 @@ export const toolRegistry: ToolDefinition[] = [
         ],
       },
     ],
-    buildInput: (draft, controls) => `${draft}|||${controls.outputFormat ?? "comma"}`,
+    buildInput: (draft, controls) =>
+      `${draft}|||${controls.outputFormat ?? "comma"}`,
     transform: (input) => {
       const [value, outputFormat = "comma"] = input.split("|||");
       const [red, green, blue] = hexColorToRgb(value ?? "");
       const output =
-        outputFormat === "space" ? `${red} ${green} ${blue}` : `${red},${green},${blue}`;
+        outputFormat === "space"
+          ? `${red} ${green} ${blue}`
+          : `${red},${green},${blue}`;
       return {
         output,
         meta: [
@@ -3772,13 +4092,15 @@ export const toolRegistry: ToolDefinition[] = [
         ],
       },
     ],
-    buildInput: (draft, controls) => `${draft}|||${controls.outputCase ?? "upper"}`,
+    buildInput: (draft, controls) =>
+      `${draft}|||${controls.outputCase ?? "upper"}`,
     transform: (input) => {
       const [value, outputCase = "upper"] = input.split("|||");
       const hex = `#${normalizeRgb(value ?? "")
         .map((channel) => channel.toString(16).padStart(2, "0"))
         .join("")}`;
-      const output = outputCase === "lower" ? hex.toLowerCase() : hex.toUpperCase();
+      const output =
+        outputCase === "lower" ? hex.toLowerCase() : hex.toUpperCase();
       return {
         output,
         meta: [

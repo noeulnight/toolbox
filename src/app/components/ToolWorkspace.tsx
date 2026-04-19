@@ -188,7 +188,7 @@ function ToolWorkspace(
                 ref={inputRef}
                 className="tool-workspace__editor"
                 value={draft}
-                height="20rem"
+                height="100%"
                 basicSetup={{
                   foldGutter: false,
                   searchKeymap: false,
